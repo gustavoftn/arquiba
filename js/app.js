@@ -61,7 +61,6 @@ const artigo = () => (time.apelido.startsWith("da ") ? "a" : "o");
 let time = null;
 let dados = null;
 let falha = false;
-let recuperando = false;
 let filtro = { competicao: "", situacao: "" };
 let mes = null;
 
@@ -134,14 +133,15 @@ function telaEntrada(modo = "entrar", aviso = "") {
     dizer("", false);
     try {
       if (modo === "entrar") await c.entrar(email, senha);
-      if (modo === "criar" && !(await c.criar(email, senha))) {
-        return telaEntrada("entrar", `Enviamos um link para ${email}. Confirme e depois entre.`);
-      }
+      if (modo === "criar") await c.criar(email, senha);
       if (modo === "esqueci") {
         await c.pedirNovaSenha(email);
         return dizer("Se esse e-mail tiver conta, o link chega em alguns minutos.", false);
       }
-      if (modo === "nova") { await c.trocarSenha(senha); recuperando = false; }
+      if (modo === "nova") {
+        await c.trocarSenha(senha, tokenSenha);
+        return telaEntrada("entrar", "Senha nova salva. Entre com ela.");
+      }
       rotear();
     } catch (err) {
       dizer(err.message);
@@ -198,9 +198,11 @@ function telaEscolha() {
 }
 
 async function sair() {
+  try { await c.sair(); } catch (err) { return alert(err.message); }
   clearTimeout(relogio);
   time = dados = null;
-  try { await c.sair(); } finally { history.replaceState(null, "", location.pathname); telaEntrada(); }
+  history.replaceState(null, "", location.pathname);
+  telaEntrada();
 }
 
 // ---------- Central ----------
@@ -510,16 +512,20 @@ addEventListener("hashchange", () => { if ($("#conteudo")) { desenhar(); scrollT
 
 // ---------- Início ----------
 function rotear() {
-  if (recuperando) return telaEntrada("nova");
   if (!c.conta.usuario && !c.conta.visitante) return telaEntrada();
   const t = timePorId(c.conta.time);
   if (t) abrirCentral(t); else telaEscolha();
 }
 
-try {
-  await c.iniciar((evento) => {
-    if (evento === "recuperar") { recuperando = true; telaEntrada("nova"); }
-    if (evento === "saiu") { clearTimeout(relogio); time = dados = null; telaEntrada("entrar", "Sua sessão terminou. Entre de novo."); }
-  });
-} catch { /* sem o serviço de login, a entrada avisa e o modo sem conta continua valendo */ }
-rotear();
+// O link de nova senha volta para cá com ?token=... (ou ?error=... quando já não vale)
+const chegada = new URLSearchParams(location.search);
+const tokenSenha = chegada.get("token");
+if (location.search) history.replaceState(null, "", location.pathname + location.hash);
+
+if (tokenSenha) telaEntrada("nova");
+else if (chegada.has("error")) telaEntrada("esqueci", "Esse link expirou ou já foi usado. Peça outro.");
+else {
+  // Se o serviço de login falhar, a entrada aparece e o modo sem conta continua valendo
+  await c.iniciar().catch(() => {});
+  rotear();
+}

@@ -6,7 +6,13 @@ São 24 clubes: todos os da Série A de 2026 e de 2027.
 
 ## Rodar no computador
 
-Precisa do Node 20 ou mais novo. Não há dependências para instalar.
+Precisa do Node 22 ou mais novo.
+
+```bash
+npm install
+```
+
+Copie `env.exemplo` para `.env.local` e preencha as duas variáveis. Sem elas, só funciona o "Continuar sem conta".
 
 ```bash
 npm run dev
@@ -14,22 +20,30 @@ npm run dev
 
 Depois abra http://localhost:3000.
 
-## Ligar o login
+## Login e banco
 
-O login usa o Supabase Auth. Enquanto `js/config.js` estiver vazio, só funciona o "Continuar sem conta", que guarda o time no aparelho.
+Os dois ficam no Neon. O navegador nunca fala com ele: tudo passa por `api/conta.js`, e a sessão fica num cookie HttpOnly.
 
-1. Crie um projeto no Supabase.
-2. Em `js/config.js`, preencha o endereço do projeto e a chave **publicável** (nunca a secreta).
-3. Em Authentication > URL Configuration, coloque o endereço do site em Site URL e em Redirect URLs. Inclua `http://localhost:3000` para testar localmente.
+| Variável | O que é |
+|---|---|
+| `NEON_AUTH_URL` | Endereço do login (Settings > Better Auth, no painel do Neon) |
+| `DATABASE_URL` | Conexão do usuário `arquiba_site`, que só acessa o schema `public`. É secreta |
 
-O time fica nos metadados do usuário, então não é preciso criar tabela.
+Antes de abrir ao público:
+
+1. Cadastre as duas variáveis na hospedagem.
+2. Adicione o endereço do site em Better Auth > Trusted domains. Sem isso, login e nova senha são recusados.
+3. Configure um serviço de e-mail próprio (SMTP). O padrão do Neon é só para testes.
+4. Desligue "Allow Localhost".
 
 ## Arquivos
 
 | Arquivo | O que faz |
 |---|---|
 | `js/times.js` | Clubes, cores e padrão da camisa |
-| `js/conta.js` | Login, cadastro, nova senha e time salvo |
+| `js/conta.js` | Conta, no lado do navegador |
+| `api/conta.js` | Login, cadastro, nova senha e time salvo, no Neon |
+| `banco/tabelas.sql` | Tabela do time de cada torcedor |
 | `js/app.js` | Telas |
 | `css/style.css` | Visual, com os padrões de camisa em `.p-*` |
 | `api/central.js` | Jogos e tabelas de um clube, da ESPN |

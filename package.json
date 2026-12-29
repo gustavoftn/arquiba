@@ -2,6 +2,13 @@
   "name": "arquiba",
   "private": true,
   "type": "module",
-  "scripts": { "dev": "node scripts/dev.js" },
-  "engines": { "node": ">=20" }
+  "scripts": {
+    "dev": "node --env-file-if-exists=.env.local scripts/dev.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@neondatabase/serverless": "^1.2.2"
+  }
 }

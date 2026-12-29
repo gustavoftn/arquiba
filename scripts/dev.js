@@ -16,6 +16,9 @@ http.createServer(async (req, res) => {
     const rota = url.pathname.match(/^\/api\/([a-z]+)$/);
     if (rota) {
       req.query = Object.fromEntries(url.searchParams);
+      let corpo = "";
+      for await (const parte of req) corpo += parte;
+      try { req.body = JSON.parse(corpo); } catch { req.body = undefined; }
       return await (await import(`../api/${rota[1]}.js`)).default(req, res);
     }
     const arquivo = path.join(raiz, url.pathname === "/" ? "index.html" : decodeURIComponent(url.pathname));
