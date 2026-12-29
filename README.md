@@ -1,6 +1,6 @@
-# Central do time
+# Arquiba
 
-Entre, escolha seu clube e veja próximos jogos, resultados, tabela e desempenho. As cores do site seguem a camisa do time escolhido.
+Entre, escolha seu clube e veja próximos jogos, resultados, tabela e desempenho.
 
 São 24 clubes: todos os da Série A de 2026 e de 2027.
 
@@ -35,6 +35,18 @@ O time fica nos metadados do usuário, então não é preciso criar tabela.
 | `api/central.js` | Jogos e tabelas de um clube, da ESPN |
 | `api/jogo.js` | Gols, escalações e local de um jogo, da ESPN |
 | `scripts/dev.js` | Servidor local |
+
+## Marca
+
+| Item | Valor |
+|---|---|
+| Símbolo | Estádio, em `js/marca.js`. Até 60px, use a versão simplificada |
+| Letra | Saira. Logo e títulos em itálico, peso 900 |
+| Cores | Preto `#101112`, branco, cinza `#8b9196` e verde do campo `#1fa34a` |
+
+A marca é igual para todos os times e fica sempre sobre preto. As cores do clube aparecem só no conteúdo.
+
+Os arquivos de `img/` saem de `js/marca.js`. Para refazer: `node scripts/imagens.js` (precisa do Playwright).
 
 ## Limites dos dados
 

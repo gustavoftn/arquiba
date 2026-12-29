@@ -1,6 +1,6 @@
 // Clubes disponíveis. O id é o da ESPN; as cores e o padrão desenham a camisa (css: .p-*).
 // Usado tanto no navegador quanto nas funções de api/.
-const t = (id, nome, central, uf, padrao, ...cores) => ({ id, nome, central, uf, padrao, cores });
+const t = (id, nome, apelido, uf, padrao, ...cores) => ({ id, nome, apelido, uf, padrao, cores });
 
 export const TIMES = [
   t("3458", "Athletico-PR", "do Furacão", "PR", "listras", "#c8102e", "#000000"),

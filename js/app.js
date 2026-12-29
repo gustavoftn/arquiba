@@ -1,5 +1,6 @@
 import { TIMES, timePorId, escudo } from "./times.js";
 import * as c from "./conta.js";
+import { logo } from "./marca.js";
 
 const app = document.getElementById("app");
 const detalhe = document.getElementById("detalhe");
@@ -39,12 +40,10 @@ const camisa = (t, classe = "") => t
 function vestir(t) {
   const r = document.documentElement;
   const escuro = r.dataset.tema === "escuro";
-  const [fundo, texto] = escuro ? ["#1f2326", "#ffffff"] : ["#ffffff", "#000000"];
-  // Cor de destaque: a primeira do clube que se lê sobre os cartões do tema atual
-  const destaque = t?.cores.find((v) => contraste(v, fundo) >= 4.5) || texto;
-  const base = t?.cores[0] || "#1d4e3a";
-  r.style.setProperty("--base", base);
-  r.style.setProperty("--na-base", tintaPara(base));
+  const [fundo, texto] = escuro ? ["#232628", "#ffffff"] : ["#ffffff", "#000000"];
+  // Destaque: a primeira cor do clube que se lê sobre os cartões do tema; sem clube, o verde da marca
+  const marca = escuro ? "#3ecb6c" : "#147a36";
+  const destaque = t ? t.cores.find((v) => contraste(v, fundo) >= 4.5) || texto : marca;
   r.style.setProperty("--destaque", destaque);
   r.style.setProperty("--no-destaque", tintaPara(destaque));
 }
@@ -56,7 +55,7 @@ const img = (src, tam) => src
   : `<span class="sem-escudo" style="width:${tam}px;height:${tam}px"></span>`;
 const disco = (src, tam, nome) => `<span class="disco">${src ? img(src, tam) : `<b>${esc(nome.charAt(0))}</b>`}</span>`;
 // "do Galo", "da Chapecoense"
-const artigo = () => (time.central.startsWith("da ") ? "a" : "o");
+const artigo = () => (time.apelido.startsWith("da ") ? "a" : "o");
 
 // ---------- Estado ----------
 let time = null;
@@ -85,7 +84,7 @@ const SITUACAO = { a_jogar: "A jogar", ao_vivo: "Ao vivo", intervalo: "Intervalo
 // ---------- Entrada ----------
 function telaEntrada(modo = "entrar", aviso = "") {
   vestir(null);
-  document.title = "Central do time";
+  document.title = "Arquiba";
   const T = {
     entrar: ["Entrar", "Entrar", "current-password"],
     criar: ["Criar conta", "Criar conta", "new-password"],
@@ -94,9 +93,9 @@ function telaEntrada(modo = "entrar", aviso = "") {
   }[modo];
   app.innerHTML = `
   <main class="entrada">
-    <div class="varal" aria-hidden="true">${TIMES.map((t) => `${camisa(t)}</div>`).join("")}</div>
+    <div class="palco">${logo()}<div class="varal" aria-hidden="true">${TIMES.map((t) => `${camisa(t)}</div>`).join("")}</div></div>
     <section class="porta">
-      <h1>A central do seu time</h1>
+      <h1>Seu time, jogo a jogo</h1>
       <p class="apoio">Jogos, resultados e tabela do clube que você escolher.</p>
       <form novalidate>
         <h2>${T[0]}</h2>
@@ -157,9 +156,10 @@ const semAcento = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLo
 
 function telaEscolha() {
   vestir(null);
-  document.title = "Escolha seu time";
+  document.title = "Escolha seu time | Arquiba";
   const atual = c.conta.time;
   app.innerHTML = `
+  <div class="topo"><div class="topo-linha">${logo(true)}</div></div>
   <main class="escolha">
     <header>
       <div><h1>Qual é o seu time?</h1><p class="apoio">Dá para trocar quando quiser.</p></div>
@@ -168,10 +168,10 @@ function telaEscolha() {
     </header>
     <p class="aviso erro" role="status"></p>
     <ul class="clubes">${TIMES.map((t) => `
-      <li data-busca="${esc(semAcento(`${t.nome} ${t.central}`))}"><button data-time="${t.id}"${t.id === atual ? ' aria-current="true"' : ""}>
+      <li data-busca="${esc(semAcento(`${t.nome} ${t.apelido}`))}"><button data-time="${t.id}"${t.id === atual ? ' aria-current="true"' : ""}>
         ${camisa(t)}${disco(escudo(t.id), 56, t.nome)}</div>
         <strong>${esc(t.nome)}</strong></button></li>`).join("")}</ul>
-    <p class="vazio" hidden>Nenhum clube com esse nome. A central tem os times da Série A de 2026 e de 2027.</p>
+    <p class="vazio" hidden>Nenhum clube com esse nome. A Arquiba tem os times da Série A de 2026 e de 2027.</p>
   </main>`;
 
   $("input", app).oninput = (e) => {
@@ -211,13 +211,13 @@ function abrirCentral(t) {
   }
   time = t;
   vestir(t);
-  document.title = `Central ${t.central}`;
+  document.title = `${t.nome} | Arquiba`;
   app.innerHTML = `
   <header class="topo">
     <div class="topo-linha">
-      <a class="marca" href="#inicio">${img(escudo(t.id), 40)}<strong>Central ${esc(t.central)}</strong></a>
+      <a class="marca" href="#inicio" aria-label="Arquiba, início">${logo(true)}</a>
       <nav aria-label="Seções">${ABAS.map(([id, n]) => `<a href="#${id}">${n}</a>`).join("")}</nav>
-      <details class="menu"><summary>${c.conta.usuario ? "Conta" : "Opções"}</summary><div>
+      <details class="menu"><summary aria-label="${esc(t.nome)}, opções">${img(escudo(t.id), 28)}<span>${esc(t.nome)}</span></summary><div>
         ${c.conta.usuario ? `<p>${esc(c.conta.usuario.email)}</p>` : ""}
         <button data-acao="trocar">Trocar de time</button>
         <button data-acao="tema"></button>
