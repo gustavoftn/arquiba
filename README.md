@@ -29,12 +29,13 @@ Os dois ficam no Neon. O navegador nunca fala com ele: tudo passa por `api/conta
 | `NEON_AUTH_URL` | Endereço do login (Settings > Better Auth, no painel do Neon) |
 | `DATABASE_URL` | Conexão do usuário `arquiba_site`, que só acessa o schema `public`. É secreta |
 
-Antes de abrir ao público:
+## Publicação
 
-1. Cadastre as duas variáveis na hospedagem.
-2. Adicione o endereço do site em Better Auth > Trusted domains. Sem isso, login e nova senha são recusados.
-3. Configure um serviço de e-mail próprio (SMTP). O padrão do Neon é só para testes.
-4. Desligue "Allow Localhost".
+O site está em https://arquiba.vercel.app. Cada envio para a branch `main` publica sozinho na Vercel, onde as duas variáveis já estão cadastradas (só em produção).
+
+- **Mudou de endereço?** Adicione o novo em Better Auth > Trusted domains, senão login e nova senha são recusados, e troque `og:url` e `og:image` no `index.html`.
+- **Falta fazer:** ligar um serviço de e-mail próprio (SMTP), porque o padrão do Neon é só para testes. Depois dá para exigir a confirmação de e-mail.
+- **"Allow Localhost"** está ligado para o login funcionar no computador. Desligue se não for desenvolver localmente.
 
 ## Arquivos
 
