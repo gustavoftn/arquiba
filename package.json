@@ -1,0 +1,7 @@
+{
+  "name": "central-do-time",
+  "private": true,
+  "type": "module",
+  "scripts": { "dev": "node scripts/dev.js" },
+  "engines": { "node": ">=20" }
+}
