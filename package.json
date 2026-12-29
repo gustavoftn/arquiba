@@ -9,6 +9,7 @@
     "node": ">=22"
   },
   "dependencies": {
-    "@neondatabase/serverless": "^1.2.2"
+    "@neondatabase/serverless": "^1.2.2",
+    "web-push": "^4.0.0"
   }
 }

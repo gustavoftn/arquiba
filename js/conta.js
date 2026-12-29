@@ -5,7 +5,9 @@ const guarda = {
 };
 
 let usuario = null;
+let comGoogle = false;
 export const conta = {
+  get google() { return comGoogle; },
   get usuario() { return usuario; },
   get visitante() { return !usuario && guarda.ler("visitante") === "1"; },
   get time() { return usuario ? usuario.time : guarda.ler("time"); },
@@ -21,6 +23,7 @@ async function pedir(corpo) {
   const d = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(d.erro || "Não deu para falar com o servidor. Tente de novo.");
   if ("usuario" in d) usuario = d.usuario;
+  if ("google" in d) comGoogle = d.google;
   return d;
 }
 
@@ -35,6 +38,10 @@ export async function entrar(email, senha) { await pedir({ acao: "entrar", email
 export async function criar(email, senha) { await pedir({ acao: "criar", email, senha }); await levarTime(); }
 export const pedirNovaSenha = (email) => pedir({ acao: "pedir-senha", email });
 export const trocarSenha = (senha, token) => pedir({ acao: "trocar-senha", senha, token });
+
+export const salvarPerfil = (p) => pedir({ acao: "salvar-perfil", ...p });
+export const apagarPerfil = () => pedir({ acao: "apagar-perfil", confirmo: true });
+export async function google() { location.href = (await pedir({ acao: "google" })).url; }
 
 export function continuarSemConta() { guarda.gravar("visitante", "1"); }
 

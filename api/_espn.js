@@ -1,20 +1,8 @@
+import { timePorId } from "../js/times.js";
+
 export const BASE = "https://site.api.espn.com/apis/site/v2/sports/soccer";
 
-// "ufs": competição regional, consultada só para os clubes desses estados.
-// Os outros estaduais (PR, BA, CE, GO, SC, PA) não existem na ESPN.
-export const LIGAS = [
-  { codigo: "bra.1", nome: "Brasileirão Série A" },
-  { codigo: "bra.2", nome: "Brasileirão Série B" },
-  { codigo: "bra.copa_do_brazil", nome: "Copa do Brasil" },
-  { codigo: "bra.supercopa_do_brazil", nome: "Supercopa do Brasil" },
-  { codigo: "conmebol.libertadores", nome: "Libertadores" },
-  { codigo: "conmebol.sudamericana", nome: "Sul-Americana" },
-  { codigo: "bra.copa_do_nordeste", nome: "Copa do Nordeste", ufs: ["BA", "CE"] },
-  { codigo: "bra.camp.mineiro", nome: "Campeonato Mineiro", ufs: ["MG"] },
-  { codigo: "bra.camp.paulista", nome: "Campeonato Paulista", ufs: ["SP"] },
-  { codigo: "bra.camp.carioca", nome: "Campeonato Carioca", ufs: ["RJ"] },
-  { codigo: "bra.camp.gaucho", nome: "Campeonato Gaúcho", ufs: ["RS"] },
-];
+export { LIGAS } from "../js/ligas.js";
 
 export async function getJson(url) {
   const r = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0" }, signal: AbortSignal.timeout(8000) });
@@ -34,4 +22,43 @@ export function situacao(tipo) {
   if (tipo?.state === "in") return "ao_vivo";
   if (tipo?.state === "post") return "encerrado";
   return "a_jogar";
+}
+
+// O placar pode vir como número, texto ou objeto { value, displayValue }
+function gols(score) {
+  const v = score !== null && typeof score === "object" ? score.value ?? score.displayValue : score;
+  if (v === null || v === undefined || v === "") return null;
+  return Number.isFinite(Number(v)) ? Number(v) : null;
+}
+
+function lado(c, temPlacar) {
+  const id = c?.team?.id ? String(c.team.id) : null;
+  return {
+    id,
+    nome: timePorId(id)?.nome || (c?.team?.shortDisplayName || c?.team?.displayName || "A definir").trim(),
+    escudo: c?.team?.logo || c?.team?.logos?.[0]?.href || null,
+    gols: temPlacar ? gols(c?.score) : null,
+    penaltis: temPlacar ? gols(c?.shootoutScore) : null,
+  };
+}
+
+export function lerJogo(event, liga) {
+  const comp = event.competitions?.[0] || {};
+  const status = comp.status || event.status;
+  const s = situacao(status?.type);
+  const temPlacar = ["encerrado", "ao_vivo", "intervalo"].includes(s);
+  const de = (l) => lado(comp.competitors?.find((c) => c.homeAway === l), temPlacar);
+  return {
+    id: String(event.id),
+    liga: liga.codigo,
+    competicao: liga.nome,
+    data: event.date || comp.date,
+    // false quando a ESPN só sabe o dia e usa um horário provisório
+    horarioCerto: (event.timeValid ?? comp.timeValid) !== false,
+    situacao: s,
+    relogio: s === "ao_vivo" ? status?.displayClock || null : null,
+    estadio: comp.venue?.fullName || null,
+    casa: de("home"),
+    fora: de("away"),
+  };
 }

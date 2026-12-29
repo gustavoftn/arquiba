@@ -1,0 +1,14 @@
+# Avisa quem marcou "Vou ver": antes do jogo e no apito final.
+# O GitHub pode atrasar alguns minutos e pausa a rotina após 60 dias sem mudanças no repositório.
+name: Avisos de jogo
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+permissions: {}
+jobs:
+  avisar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - run: curl -fsS --max-time 60 "https://arquiba.vercel.app/api/avisos?enviar=1"

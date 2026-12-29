@@ -1,59 +1,11 @@
 import { TIMES, timePorId, escudo } from "./times.js";
 import * as c from "./conta.js";
 import { logo } from "./marca.js";
+import { LIGAS } from "./ligas.js";
+import * as social from "./social.js";
+import { $, esc, F, chave, hora, maiuscula, semana, diasAte, quando, camisa, vestir, img, disco, semAcento, SITUACAO, rolando, placar, penaltis, linkJogo } from "./base.js";
 
 const app = document.getElementById("app");
-const detalhe = document.getElementById("detalhe");
-const $ = (s, el = document) => el.querySelector(s);
-const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (m) => `&#${m.charCodeAt(0)};`);
-
-// ---------- Datas, sempre em Brasília ----------
-const fmt = (o) => new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", ...o });
-const F = {
-  chave: new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }),
-  dia: fmt({ day: "2-digit", month: "2-digit" }),
-  longo: fmt({ weekday: "long", day: "numeric", month: "long" }),
-  semana: fmt({ weekday: "short" }),
-  mes: fmt({ month: "long", year: "numeric" }),
-  hora: fmt({ hour: "2-digit", minute: "2-digit" }),
-};
-const chave = (d) => F.chave.format(new Date(d));
-const hora = (j) => (j.horarioCerto ? F.hora.format(new Date(j.data)).replace(":", "h") : "Horário a definir");
-const maiuscula = (s) => s.charAt(0).toUpperCase() + s.slice(1);
-const semana = (d) => F.semana.format(new Date(d)).replace(".", "");
-const diasAte = (d) => Math.round((Date.parse(chave(d)) - Date.parse(chave(Date.now()))) / 864e5);
-const quando = (d) => { const n = diasAte(d); return n <= 0 ? "Hoje" : n === 1 ? "Amanhã" : `Faltam ${n} dias`; };
-
-// ---------- Cores do clube ----------
-const luz = (hex) => {
-  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
-    .map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-};
-const contraste = (a, b) => { const [x, y] = [luz(a), luz(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
-const tintaPara = (cor) => (contraste(cor, "#ffffff") >= 4.5 ? "#ffffff" : contraste(cor, "#000000") >= 4.5 ? "#000000" : "#ffffff");
-
-const camisa = (t, classe = "") => t
-  ? `<div class="pano p-${t.padrao} ${classe}" style="${t.cores.map((v, i) => `--c${i + 1}:${v}`).join(";")}">`
-  : `<div class="pano p-neutro ${classe}">`;
-
-function vestir(t) {
-  const r = document.documentElement;
-  const escuro = r.dataset.tema === "escuro";
-  const [fundo, texto] = escuro ? ["#232628", "#ffffff"] : ["#ffffff", "#000000"];
-  // Destaque: a primeira cor do clube que se lê sobre os cartões do tema; sem clube, o verde da marca
-  const marca = escuro ? "#3ecb6c" : "#147a36";
-  const destaque = t ? t.cores.find((v) => contraste(v, fundo) >= 4.5) || texto : marca;
-  r.style.setProperty("--destaque", destaque);
-  r.style.setProperty("--no-destaque", tintaPara(destaque));
-}
-
-// Escudos da ESPN têm 500px; o redimensionador dela entrega no tamanho usado (2x para telas densas)
-const menor = (src, tam) => src.replace(/^https:\/\/a\.espncdn\.com(\/i\/.+)$/, `https://a.espncdn.com/combiner/i?img=$1&w=${tam * 2}&h=${tam * 2}`);
-const img = (src, tam) => src
-  ? `<img src="${esc(menor(src, tam))}" alt="" width="${tam}" height="${tam}">`
-  : `<span class="sem-escudo" style="width:${tam}px;height:${tam}px"></span>`;
-const disco = (src, tam, nome) => `<span class="disco">${src ? img(src, tam) : `<b>${esc(nome.charAt(0))}</b>`}</span>`;
 // "do Galo", "da Chapecoense"
 const artigo = () => (time.apelido.startsWith("da ") ? "a" : "o");
 
@@ -72,16 +24,15 @@ const aba = () => { const h = location.hash.slice(1); return ABAS.some(([id]) =>
 
 const meu = (j) => (j.casa.id === time.id ? j.casa : j.fora);
 const rival = (j) => (j.casa.id === time.id ? j.fora : j.casa);
-const rolando = (j) => j.situacao === "ao_vivo" || j.situacao === "intervalo";
 const encerrados = () => dados.jogos.filter((j) => j.situacao === "encerrado" && meu(j).gols !== null && rival(j).gols !== null);
 const futuros = () => dados.jogos.filter((j) => rolando(j) || (j.situacao === "a_jogar" && diasAte(j.data) >= 0));
 // Resultado no tempo normal; decisão por pênaltis conta como empate
 const resultado = (j) => { const d = meu(j).gols - rival(j).gols; return d > 0 ? "V" : d < 0 ? "D" : "E"; };
 const NOME = { V: "Vitória", E: "Empate", D: "Derrota" };
-const SITUACAO = { a_jogar: "A jogar", ao_vivo: "Ao vivo", intervalo: "Intervalo", encerrado: "Encerrado", adiado: "Adiado", cancelado: "Cancelado" };
 
 // ---------- Entrada ----------
 function telaEntrada(modo = "entrar", aviso = "") {
+  social.parar();
   vestir(null);
   document.title = "Arquiba";
   const T = {
@@ -94,8 +45,8 @@ function telaEntrada(modo = "entrar", aviso = "") {
   <main class="entrada">
     <div class="palco">${logo()}<div class="varal" aria-hidden="true">${TIMES.map((t) => `${camisa(t)}</div>`).join("")}</div></div>
     <section class="porta">
-      <h1>Seu time, jogo a jogo</h1>
-      <p class="apoio">Jogos, resultados e tabela do clube que você escolher.</p>
+      <h1>A arquibancada é aqui</h1>
+      <p class="apoio">Acompanhe o seu time, dê nota aos jogos e veja o que a torcida achou.</p>
       <form novalidate>
         <h2>${T[0]}</h2>
         ${modo !== "nova" ? `<label>E-mail<input name="email" type="email" autocomplete="email" required></label>` : ""}
@@ -104,16 +55,22 @@ function telaEntrada(modo = "entrar", aviso = "") {
         <p class="aviso" role="status">${esc(aviso)}</p>
         <button class="botao">${T[1]}</button>
       </form>
+      ${c.conta.google && (modo === "entrar" || modo === "criar") ? `<button class="botao vazado google" data-google>Continuar com Google</button>` : ""}
       <div class="trocas">
         ${modo === "entrar" ? `<button data-modo="criar">Criar conta</button><button data-modo="esqueci">Esqueci a senha</button>` : ""}
         ${modo === "criar" || modo === "esqueci" ? `<button data-modo="entrar">Já tenho conta</button>` : ""}
       </div>
       ${modo !== "nova" ? `<div class="sem-conta"><button class="botao vazado" data-visitante>Continuar sem conta</button>
-        <p>O time fica salvo só neste aparelho.</p></div>` : ""}
+        <p>Dá para ver tudo. Para dar nota e comentar, precisa de conta.</p></div>` : ""}
     </section>
   </main>`;
 
   app.querySelectorAll("[data-modo]").forEach((b) => { b.onclick = () => { telaEntrada(b.dataset.modo); $("input", app).focus(); }; });
+  const g = $("[data-google]", app);
+  if (g) g.onclick = async () => {
+    g.disabled = true;
+    try { await c.google(); } catch (err) { const p = $(".aviso", app); p.textContent = err.message; p.classList.add("erro"); g.disabled = false; }
+  };
   const v = $("[data-visitante]", app);
   if (v) v.onclick = () => { c.continuarSemConta(); rotear(); };
 
@@ -152,8 +109,6 @@ function telaEntrada(modo = "entrar", aviso = "") {
 }
 
 // ---------- Escolha do time ----------
-const semAcento = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-
 function telaEscolha() {
   vestir(null);
   document.title = "Escolha seu time | Arquiba";
@@ -190,14 +145,63 @@ function telaEscolha() {
       try {
         await c.salvarTime(b.dataset.time);
         // Sem armazenamento (navegação privada) o time vale só até fechar a página
-        abrirCentral(timePorId(b.dataset.time));
+        if (c.conta.usuario && !c.conta.usuario.nome && !pulou) telaPerfil();
+        else abrirCentral(timePorId(b.dataset.time));
         scrollTo(0, 0);
       } catch (err) { $(".aviso", app).textContent = err.message; b.disabled = false; }
     };
   });
 }
 
+// ---------- Perfil: nome de usuário e campeonatos ----------
+let pulou = false;
+
+function telaPerfil(edicao = false) {
+  const u = c.conta.usuario;
+  const t = timePorId(u.time);
+  const minhas = u.ligas.length ? u.ligas : LIGAS.filter((l) => !l.ufs || l.ufs.includes(t?.uf)).map((l) => l.codigo);
+  document.title = `${edicao ? "Editar perfil" : "Seu perfil"} | Arquiba`;
+  app.innerHTML = `
+  <div class="topo"><div class="topo-linha">${logo(true)}</div></div>
+  <main class="escolha estreita">
+    <h1>${edicao ? "Editar perfil" : "Como a torcida vai te chamar?"}</h1>
+    <form novalidate>
+      <label>Nome de usuário<input name="nome" value="${esc(u.nome || "")}" maxlength="21" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+        <small>É o que os outros veem. Seu e-mail nunca aparece.</small></label>
+      ${edicao ? `<label>Sobre você<textarea name="bio" maxlength="160" rows="3">${esc(u.bio)}</textarea><small>Até 160 caracteres.</small></label>` : ""}
+      <fieldset><legend>Campeonatos que você acompanha</legend><div class="fichas">${LIGAS.map((l) => `
+        <label><input type="checkbox" name="ligas" value="${l.codigo}"${minhas.includes(l.codigo) ? " checked" : ""}><span>${esc(l.nome)}</span></label>`).join("")}</div></fieldset>
+      <p class="aviso erro" role="status"></p>
+      <div class="acoes"><button class="botao">${edicao ? "Salvar perfil" : "Entrar na Arquiba"}</button>
+        <button type="button" class="botao vazado" data-depois>${edicao ? "Voltar" : "Agora não"}</button></div>
+      <p class="nota">Ao participar, você aceita as <a href="#regras" target="_blank">regras e a privacidade</a>.</p>
+    </form>
+    ${edicao && u.nome ? `<section class="perigo"><h2>Apagar perfil</h2><p>Apaga para sempre seu nome, notas, comentários, listas e seguidores.</p><button class="botao vazado" data-apagar>Apagar meu perfil</button></section>` : ""}
+  </main>`;
+  const f = $("form", app);
+  const dizer = (m) => { $(".aviso", app).textContent = m; };
+  $("[data-depois]", app).onclick = () => { pulou = true; rotear(); };
+  f.onsubmit = async (e) => {
+    e.preventDefault();
+    const b = $(".botao", f);
+    b.disabled = true;
+    dizer("");
+    try {
+      await c.salvarPerfil({ nome: f.nome.value, bio: f.bio?.value ?? u.bio, ligas: [...f.querySelectorAll("[name=ligas]:checked")].map((x) => x.value) });
+      rotear();
+      scrollTo(0, 0);
+    } catch (err) { dizer(err.message); f.nome.focus(); } finally { b.disabled = false; }
+  };
+  const apagar = $("[data-apagar]", app);
+  if (apagar) apagar.onclick = async () => {
+    if (!confirm("Apagar seu perfil, suas notas e seus comentários? Não dá para desfazer.")) return;
+    try { await c.apagarPerfil(); pulou = true; location.hash = ""; rotear(); } catch (err) { dizer(err.message); }
+  };
+}
+social.ligar({ pedirNome: () => telaPerfil(), pedirConta: () => { clearTimeout(relogio); telaEntrada("criar"); scrollTo(0, 0); }, meuTime: () => time });
+
 async function sair() {
+  social.parar();
   try { await c.sair(); } catch (err) { return alert(err.message); }
   clearTimeout(relogio);
   time = dados = null;
@@ -218,17 +222,19 @@ function abrirCentral(t) {
   <header class="topo">
     <div class="topo-linha">
       <a class="marca" href="#inicio" aria-label="Arquiba, início">${logo(true)}</a>
-      <nav aria-label="Seções">${ABAS.map(([id, n]) => `<a href="#${id}">${n}</a>`).join("")}</nav>
+      <nav class="principal" aria-label="Principal">${social.MENU.map(([id, n, icone]) => `<a href="#${id}">${icone}<span>${n}</span></a>`).join("")}</nav>
       <details class="menu"><summary aria-label="${esc(t.nome)}, opções">${img(escudo(t.id), 28)}<span>${esc(t.nome)}</span></summary><div>
-        ${c.conta.usuario ? `<p>${esc(c.conta.usuario.email)}</p>` : ""}
+        ${c.conta.usuario ? `<p>${esc(c.conta.usuario.email)}</p><button data-acao="perfil">Editar perfil</button>` : ""}
+        ${c.conta.usuario?.moderador ? `<button data-acao="moderar">Denúncias</button>` : ""}
         <button data-acao="trocar">Trocar de time</button>
         <button data-acao="tema"></button>
         <button data-acao="sair">${c.conta.usuario ? "Sair" : "Entrar ou criar conta"}</button>
       </div></details>
     </div>
   </header>
+  <nav class="abas" aria-label="Seções do time"><div>${ABAS.map(([id, n]) => `<a href="#${id}">${n}</a>`).join("")}</div></nav>
   <main class="central" id="conteudo"></main>
-  <footer class="rodape"><p>Projeto de torcedor, sem vínculo com os clubes. Dados da ESPN, no horário de Brasília.</p></footer>`;
+  <footer class="rodape"><p>Projeto de torcedor, sem vínculo com os clubes. Dados da ESPN, no horário de Brasília. <a href="#regras">Regras e privacidade</a></p></footer>`;
 
   const rotulo = () => { $("[data-acao=tema]").textContent = document.documentElement.dataset.tema === "escuro" ? "Usar tema claro" : "Usar tema escuro"; };
   rotulo();
@@ -236,6 +242,8 @@ function abrirCentral(t) {
     const acao = e.target.dataset.acao;
     if (!acao) return;
     if (acao === "trocar") { clearTimeout(relogio); telaEscolha(); scrollTo(0, 0); }
+    if (acao === "perfil") { clearTimeout(relogio); telaPerfil(true); scrollTo(0, 0); }
+    if (acao === "moderar") { location.hash = "moderar"; $(".menu").removeAttribute("open"); }
     if (acao === "sair") sair();
     if (acao === "tema") {
       const novo = document.documentElement.dataset.tema === "escuro" ? "claro" : "escuro";
@@ -261,7 +269,7 @@ async function buscar() {
     if (time !== alvo) return;
     falha = true;
   }
-  if ($("#conteudo")) desenhar();
+  if ($("#conteudo") && !social.rota()) desenhar();
   relogio = setTimeout(() => (document.hidden ? null : buscar()), dados?.jogos.some(rolando) ? 30e3 : 5 * 60e3);
 }
 document.addEventListener("visibilitychange", () => { if (!document.hidden && time && $("#conteudo")) buscar(); });
@@ -269,10 +277,17 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden && ti
 function desenhar() {
   const alvo = $("#conteudo");
   if (!alvo) return;
+  const s = social.rota();
   const atual = aba();
-  document.querySelectorAll(".topo nav a").forEach((a) => {
-    if (a.hash === `#${atual}`) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+  const marcar = (sel, id) => document.querySelectorAll(sel).forEach((a) => {
+    if (a.hash === `#${id}`) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
   });
+  marcar(".principal a", s ? s.menu : "inicio");
+  marcar(".abas a", atual);
+  $(".abas").hidden = !!s;
+  social.parar();
+  if (s) return s.abrir(alvo);
+  document.title = `${time.nome} | Arquiba`;
   if (!dados) {
     alvo.innerHTML = falha
       ? `<div class="recado"><h1>Os jogos não carregaram</h1><p>A ESPN não respondeu. Tente de novo em instantes.</p><button class="botao" data-tentar>Tentar de novo</button></div>`
@@ -287,9 +302,6 @@ function desenhar() {
   if (foco) document.getElementById(foco)?.focus();
 }
 
-const placar = (j) => (j.casa.gols === null || j.fora.gols === null ? "x"
-  : `${j.casa.gols} x ${j.fora.gols}`);
-const penaltis = (j) => (j.casa.penaltis !== null && j.fora.penaltis !== null ? `Pênaltis: ${j.casa.penaltis} x ${j.fora.penaltis}` : "");
 const selo = (j) => j.situacao === "encerrado" && meu(j).gols !== null
   ? `<span class="selo r-${resultado(j)}">${NOME[resultado(j)]}</span>`
   : rolando(j) ? `<span class="selo vivo">${j.situacao === "intervalo" ? "Intervalo" : `Ao vivo ${esc(j.relogio || "")}`}</span>`
@@ -327,7 +339,7 @@ function inicio() {
       <p>${esc(j.competicao)}${j.estadio ? `<br>${esc(j.estadio)}` : ""}${penaltis(j) ? `<br>${penaltis(j)}` : ""}</p>
       <div class="confronto-acoes">
         <strong>${rolando(j) ? (j.situacao === "intervalo" ? "Intervalo" : esc(j.relogio || "Ao vivo")) : acabou ? NOME[resultado(j)] : quando(j.data)}</strong>
-        <button data-jogo="${j.id}">Ver detalhes</button>
+        <button data-jogo="${j.id}">${acabou ? "Dar nota ao jogo" : rolando(j) ? "Comentar ao vivo" : "Escolher um lado"}</button>
       </div>
     </div>
     <div class="mantos" aria-hidden="true">
@@ -462,44 +474,15 @@ function desempenho() {
   </section>`;
 }
 
-// ---------- Detalhes do jogo ----------
-async function abrirJogo(id) {
-  const j = dados.jogos.find((x) => x.id === id);
-  if (!j) return;
-  detalhe.dataset.id = id;
-  detalhe.innerHTML = `
-    <div class="det-topo">${[j.casa, j.fora].map((l) => `${camisa(timePorId(l.id))}${disco(l.escudo, 60, l.nome)}</div>`).join("")}</div>
-    <button class="fechar" data-fechar aria-label="Fechar">×</button>
-    <div class="det-corpo">
-      <h2>${esc(j.casa.nome)} <em>${placar(j)}</em> ${esc(j.fora.nome)}</h2>
-      <p>${selo(j)} ${esc(j.competicao)}</p>
-      <p>${maiuscula(F.longo.format(new Date(j.data)))}, ${j.horarioCerto ? hora(j) : "horário a definir"}${penaltis(j) ? `<br>${penaltis(j)}` : ""}</p>
-      <div class="det-extra" role="status"><p class="nota">Carregando detalhes</p></div>
-    </div>`;
-  if (!detalhe.open) detalhe.showModal();
-  let html;
-  try {
-    const r = await fetch(`/api/jogo?id=${j.id}&liga=${encodeURIComponent(j.liga)}`);
-    if (!r.ok) throw new Error();
-    const d = await r.json();
-    const nomeDe = (x) => (x === j.casa.id ? j.casa.nome : x === j.fora.id ? j.fora.nome : "");
-    const local = d.estadio || j.estadio;
-    html = `
-      ${local ? `<p><strong>Local</strong> ${esc(local)}${d.cidade ? `, ${esc(d.cidade)}` : ""}</p>` : ""}
-      ${d.canais.length ? `<p><strong>Transmissão</strong> ${esc(d.canais.join(", "))}</p>` : ""}
-      ${d.gols.length ? `<h3>Gols</h3><ul class="gols">${d.gols.map((g) => `<li><b>${esc(g.minuto)}</b> ${esc(g.jogador)}${g.contra ? " (contra)" : g.penalti ? " (pênalti)" : ""} <span>${esc(nomeDe(g.time))}</span></li>`).join("")}</ul>` : ""}
-      ${d.escalacoes.length ? `<h3>Escalações</h3><div class="escalacoes">${d.escalacoes.map((e) => `<div><h4>${esc(nomeDe(e.time))}${e.formacao ? ` <span>${esc(e.formacao)}</span>` : ""}</h4><ol>${e.titulares.map((p) => `<li><b>${esc(p.numero)}</b> ${esc(p.nome)}</li>`).join("")}</ol></div>`).join("")}</div>`
-        : j.situacao === "a_jogar" ? `<p class="nota">As escalações aparecem perto da hora do jogo.</p>` : ""}`;
-  } catch { html = `<p class="nota">Os detalhes não carregaram. Feche e abra o jogo de novo.</p>`; }
-  if (detalhe.dataset.id === id) $(".det-extra", detalhe).innerHTML = html;
-}
-detalhe.onclick = (e) => { if (e.target === detalhe || e.target.closest("[data-fechar]")) detalhe.close(); };
-
 app.addEventListener("click", (e) => {
   if (!e.target.closest(".menu")) $(".menu[open]", app)?.removeAttribute("open");
   const b = e.target.closest("[data-jogo],[data-mes],[data-tabela]");
   if (!b) return;
-  if (b.dataset.jogo) return abrirJogo(b.dataset.jogo);
+  if (b.dataset.jogo) {
+    const j = dados.jogos.find((x) => x.id === b.dataset.jogo);
+    if (j) location.hash = linkJogo(j);
+    return;
+  }
   if (b.dataset.mes) { if (b.dataset.mes === "0") mes = null; else andarMes(Number(b.dataset.mes)); }
   if (b.dataset.tabela) tabelaAberta = Number(b.dataset.tabela);
   desenhar();
@@ -514,7 +497,8 @@ addEventListener("hashchange", () => { if ($("#conteudo")) { desenhar(); scrollT
 function rotear() {
   if (!c.conta.usuario && !c.conta.visitante) return telaEntrada();
   const t = timePorId(c.conta.time);
-  if (t) abrirCentral(t); else telaEscolha();
+  if (t && c.conta.usuario && !c.conta.usuario.nome && !pulou) telaPerfil();
+  else if (t) abrirCentral(t); else telaEscolha();
 }
 
 // O link de nova senha volta para cá com ?token=... (ou ?error=... quando já não vale)
@@ -523,6 +507,7 @@ const tokenSenha = chegada.get("token");
 if (location.search) history.replaceState(null, "", location.pathname + location.hash);
 
 if (tokenSenha) telaEntrada("nova");
+else if (chegada.has("google")) { await c.iniciar().catch(() => {}); telaEntrada("entrar", "O login com Google não foi concluído. Tente de novo."); }
 else if (chegada.has("error")) telaEntrada("esqueci", "Esse link expirou ou já foi usado. Peça outro.");
 else {
   // Se o serviço de login falhar, a entrada aparece e o modo sem conta continua valendo
